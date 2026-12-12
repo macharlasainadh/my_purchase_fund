@@ -1,12 +1,12 @@
-import React, { lazy, Suspense, useState, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Search, SlidersHorizontal, Package, PlusCircle } from 'lucide-react';
 import { usePurchaseStore } from '../../store/usePurchaseStore';
 import { useModalStore } from '../../store/useModalStore';
 import { ProductCard } from './ProductCard';
+import { PurchasedSection } from '../Purchased/PurchasedSection';
 import type { Product, Priority, FundingStatus } from '../../types';
 import { getFundingStatus, getFundingPercent } from '../../utils/allocation';
-
-const AllocationChart = lazy(() => import('../Dashboard/AllocationChart').then((module) => ({ default: module.AllocationChart })));
+import { formatCurrency } from '../../utils/currency';
 
 type SortKey = 'name' | 'price' | 'funding_pct' | 'remaining' | 'priority' | 'target_date' | 'created_at';
 type SortDir = 'asc' | 'desc';
@@ -14,13 +14,13 @@ type SortDir = 'asc' | 'desc';
 const PRIORITY_ORDER: Record<Priority, number> = { critical: 0, high: 1, medium: 2, low: 3 };
 
 export function ProductGrid() {
-  const { products } = usePurchaseStore();
+  const { products, purchasedProducts } = usePurchaseStore();
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<SortKey>('created_at');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [filterCategory, setFilterCategory] = useState('');
   const [filterPriority, setFilterPriority] = useState<Priority | ''>('');
-  const [filterFunding, setFilterFunding] = useState<FundingStatus | ''>('');
+  const [filterFunding, setFilterFunding] = useState<FundingStatus | 'purchased' | ''>('');
   const [showFilters, setShowFilters] = useState(false);
 
   const categories = useMemo(
@@ -45,7 +45,7 @@ export function ProductGrid() {
     // Filter
     if (filterCategory) list = list.filter((p) => p.category === filterCategory);
     if (filterPriority) list = list.filter((p) => p.priority === filterPriority);
-    if (filterFunding) {
+    if (filterFunding && filterFunding !== 'purchased') {
       list = list.filter((p) => getFundingStatus(p.allocatedPaise, p.pricePaise) === filterFunding);
     }
 
@@ -82,7 +82,7 @@ export function ProductGrid() {
 
   const { openProductForm } = useModalStore();
 
-  if (products.length === 0) {
+  if (products.length === 0 && purchasedProducts.length === 0) {
     return (
       <div className="mt-3 sm:mt-6 flex flex-col items-center justify-center py-6 sm:py-12 px-4 rounded-2xl"
            style={{ border: '1.5px dashed var(--border)', backgroundColor: 'var(--surface)' }}>
@@ -107,38 +107,68 @@ export function ProductGrid() {
 
   return (
     <div className="mt-6 flex flex-col gap-4">
-      {/* Allocation Chart */}
-      <Suspense fallback={<div className="h-48 rounded-2xl animate-pulse" role="status" aria-label="Loading allocation chart" style={{ backgroundColor: 'var(--surface-2)' }} />}>
-        <AllocationChart />
-      </Suspense>
-
-      {/* Search and Controls */}
-      <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2" style={{ color: 'var(--text-muted)' }} />
+      {/* Combined Search + Filter Bar */}
+      <div
+        className="flex items-center rounded-xl overflow-hidden transition-colors"
+        style={{ backgroundColor: 'var(--surface)', border: '1.5px solid var(--border)' }}
+      >
+        <div className="relative flex-1 min-w-0">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
           <input
             type="text"
             aria-label="Search products, categories, and notes"
             placeholder="Search products, categories, notes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 h-11 sm:h-auto sm:py-2.5 rounded-xl text-sm outline-none transition-colors"
-            style={{
-              backgroundColor: 'var(--surface)',
-              border: '1.5px solid var(--border)',
-              color: 'var(--text)',
-            }}
+            className="w-full pl-10 pr-3 h-11 text-sm bg-transparent outline-none"
+            style={{ color: 'var(--text)' }}
           />
         </div>
 
         <button
+          type="button"
           onClick={() => setShowFilters(!showFilters)}
-          className={`h-11 min-h-[44px] sm:h-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${showFilters ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400' : ''}`}
-          style={!showFilters ? { border: '1.5px solid var(--border)', color: 'var(--text-muted)', backgroundColor: 'var(--surface)' } : { border: '1.5px solid #bae6fd' }}
+          aria-expanded={showFilters}
+          className={`h-11 shrink-0 flex items-center justify-center gap-1.5 px-3.5 text-sm font-medium border-l transition-colors cursor-pointer ${showFilters ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400' : ''}`}
+          style={{ borderColor: 'var(--border)', color: showFilters ? undefined : 'var(--text)' }}
         >
           <SlidersHorizontal size={15} />
-          Filters & Sort
+          <span>Filter</span>
+          {[filterCategory, filterPriority, filterFunding !== 'purchased' ? filterFunding : ''].filter(Boolean).length > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500 text-white leading-none">
+              {[filterCategory, filterPriority, filterFunding !== 'purchased' ? filterFunding : ''].filter(Boolean).length}
+            </span>
+          )}
         </button>
+      </div>
+
+      {/* Quick status chips */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Quick funding status filters">
+        {([
+          { value: '', label: `All (${products.length})` },
+          { value: 'fully_funded', label: `Ready to buy (${products.filter((p) => getFundingStatus(p.allocatedPaise, p.pricePaise) === 'fully_funded').length})` },
+          { value: 'partially_funded', label: `In progress (${products.filter((p) => getFundingStatus(p.allocatedPaise, p.pricePaise) === 'partially_funded').length})` },
+          { value: 'not_funded', label: `Unfunded (${products.filter((p) => getFundingStatus(p.allocatedPaise, p.pricePaise) === 'not_funded').length})` },
+          { value: 'purchased', label: `Purchased (${purchasedProducts.length})` },
+        ] as const).map(({ value, label }) => {
+          const active = filterFunding === value;
+          return (
+            <button
+              key={value || 'all'}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFilterFunding(value)}
+              className="flex-none min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors cursor-pointer select-none"
+              style={
+                active
+                  ? { backgroundColor: 'var(--accent-progress-bg)', color: 'var(--accent-fund)', border: '1px solid var(--accent-fund)' }
+                  : { backgroundColor: 'var(--surface)', color: 'var(--text-muted)', border: '1px solid var(--border)' }
+              }
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Filters Panel */}
@@ -194,7 +224,7 @@ export function ProductGrid() {
             <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-muted)' }}>Funding Status</label>
             <select
               aria-label="Filter products by funding status"
-              value={filterFunding}
+              value={filterFunding === 'purchased' ? '' : filterFunding}
               onChange={(e) => setFilterFunding(e.target.value as FundingStatus | '')}
               className="w-full text-sm rounded-lg px-2 py-1.5 outline-none"
               style={{ backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)', color: 'var(--text)' }}
@@ -234,22 +264,29 @@ export function ProductGrid() {
         </div>
       )}
 
-      {/* Results info */}
-      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-        Showing {filteredAndSorted.length} of {products.length} products
-      </p>
-
-      {/* Grid */}
-      {filteredAndSorted.length === 0 ? (
-        <div className="py-12 text-center" style={{ color: 'var(--text-muted)' }}>
-          No products match your search or filters.
-        </div>
+      {filterFunding === 'purchased' ? (
+        <PurchasedSection onViewActive={() => setFilterFunding('')} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredAndSorted.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        <>
+          {/* Results info */}
+          <p className="text-xs tabular-nums" style={{ color: 'var(--text-muted)' }}>
+            Showing {filteredAndSorted.length} of {products.length} {products.length === 1 ? 'product' : 'products'} ·{' '}
+            {formatCurrency(filteredAndSorted.reduce((sum, p) => sum + Math.max(0, p.pricePaise - p.allocatedPaise), 0))} remaining
+          </p>
+
+          {/* Grid */}
+          {filteredAndSorted.length === 0 ? (
+            <div className="py-12 text-center" style={{ color: 'var(--text-muted)' }}>
+              {products.length === 0 ? 'No active products. Check Purchased or add a new product.' : 'No products match your search or filters.'}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredAndSorted.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

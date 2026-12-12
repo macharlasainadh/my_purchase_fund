@@ -33,6 +33,11 @@ interface ModalState {
   purchaseModalOpen: boolean;
   purchaseModalProduct: Product | null;
 
+  // Product Detail Modal
+  productDetailTarget: Product | null;
+  openProductDetail: (product: Product) => void;
+  closeProductDetail: () => void;
+
   // Confirm Modal
   confirmOpen: boolean;
   confirmTitle: string;
@@ -78,6 +83,7 @@ export const useModalStore = create<ModalState>()((set) => ({
   goalContributeTarget: null,
   purchaseModalOpen: false,
   purchaseModalProduct: null,
+  productDetailTarget: null,
   confirmOpen: false,
   confirmTitle: '',
   confirmMessage: '',
@@ -99,6 +105,8 @@ export const useModalStore = create<ModalState>()((set) => ({
   closeGoalContribute: () => set({ goalContributeOpen: false, goalContributeTarget: null }),
   openPurchaseModal: (product) => set({ purchaseModalOpen: true, purchaseModalProduct: product }),
   closePurchaseModal: () => set({ purchaseModalOpen: false, purchaseModalProduct: null }),
+  openProductDetail: (product) => set({ productDetailTarget: product }),
+  closeProductDetail: () => set({ productDetailTarget: null }),
   dataManagementOpen: false,
   openDataManagement: () => set({ dataManagementOpen: true }),
   closeDataManagement: () => set({ dataManagementOpen: false }),

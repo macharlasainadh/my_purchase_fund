@@ -5,7 +5,7 @@ import { usePurchaseStore } from '../../store/usePurchaseStore';
 import { formatCurrency } from '../../utils/currency';
 import { Badge } from '../ui/Badge';
 
-export function PurchasedSection() {
+export function PurchasedSection({ onViewActive }: { onViewActive?: () => void } = {}) {
   const { purchasedProducts, setActiveTab, restorePurchasedProduct } = usePurchaseStore();
 
   if (purchasedProducts.length === 0) {
@@ -21,7 +21,7 @@ export function PurchasedSection() {
           When you mark a product as purchased, it will appear here with its purchase history.
         </p>
         <button
-          onClick={() => setActiveTab('products')}
+          onClick={() => (onViewActive ? onViewActive() : setActiveTab('products'))}
           className="h-10 min-h-[40px] flex items-center gap-1.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-500 hover:bg-indigo-600 active:scale-[0.98] transition-all shadow-sm cursor-pointer"
         >
           View Active Products

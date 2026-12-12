@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ArrowLeft } from 'lucide-react';
 
 interface ModalProps {
@@ -102,7 +103,7 @@ export function Modal({
   // All major forms and multi-step workflows open as dedicated full-screen mobile pages.
   const isCompactConfirm = isConfirmation || size === 'sm';
 
-  return (
+  const content = (
     <>
       {/* ══════════════════════════════════════════════════════════════════
           DESKTOP MODAL (Visible on sm: and up, 100% UNCHANGED)
@@ -110,7 +111,7 @@ export function Modal({
          ══════════════════════════════════════════════════════════════════ */}
       <div
         ref={overlayRef}
-        className={`fixed inset-0 z-50 flex ${
+        className={`fixed inset-0 z-[70] flex ${
           isCompactConfirm
             ? 'items-center justify-center p-4'
             : 'hidden sm:flex sm:items-center sm:justify-center p-4'
@@ -175,7 +176,7 @@ export function Modal({
           aria-modal="true"
           aria-labelledby={`${dialogId}-mobile-title`}
           tabIndex={-1}
-          className="sm:hidden fixed inset-0 z-50 flex flex-col h-[100dvh] overflow-hidden animate-in fade-in duration-150"
+          className="sm:hidden fixed inset-0 z-[70] flex flex-col h-[100dvh] overflow-hidden animate-in fade-in duration-150"
           style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}
         >
           {/* Mobile App Navigation Bar */}
@@ -231,4 +232,6 @@ export function Modal({
       )}
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 }

@@ -86,7 +86,7 @@ const initialState: PurchaseState = {
   goals: [],
   transactions: [],
   darkMode: false,
-  activeTab: 'products',
+  activeTab: 'overview',
 };
 
 const resilientLocalStorage: StateStorage = {

@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  Edit2, Trash2, ExternalLink, ArrowRightLeft, PlusCircle,
-  Calendar, Tag, StickyNote, ShoppingCart, AlertCircle,
-  MoreVertical
+  Edit2, Trash2, ArrowRightLeft, PlusCircle,
+  Calendar, Tag, ShoppingCart,
 } from 'lucide-react';
 import type { Product } from '../../types';
 import { usePurchaseStore } from '../../store/usePurchaseStore';
@@ -12,7 +11,6 @@ import { getFundingStatus, getFundingPercent } from '../../utils/allocation';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Badge } from '../ui/Badge';
 import { formatDateSafe, isPastDate } from '../../utils/date';
-import { sanitizeUrl } from '../../utils/url';
 
 interface ProductCardProps {
   product: Product;
@@ -20,8 +18,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   const { deleteProduct } = usePurchaseStore();
-  const { openProductForm, openAddMoney, openMoveMoney, openPurchaseModal } = useModalStore();
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const { openProductForm, openAddMoney, openMoveMoney, openPurchaseModal, openProductDetail } = useModalStore();
 
   const fundingStatus = getFundingStatus(product.allocatedPaise, product.pricePaise);
   const fundingPercent = getFundingPercent(product.allocatedPaise, product.pricePaise);
@@ -48,7 +45,8 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* DESKTOP PRODUCT CARD (100% UNCHANGED, hidden on mobile screens)          */}
       {/* ========================================================================= */}
       <div
-        className="hidden sm:flex rounded-2xl flex-col overflow-hidden transition-shadow hover:shadow-md"
+        onClick={() => openProductDetail(product)}
+        className="hidden sm:flex rounded-2xl flex-col overflow-hidden transition-shadow hover:shadow-md select-none cursor-pointer"
         style={{
           backgroundColor: 'var(--surface)',
           border: `1.5px solid ${statusBorder[fundingStatus]}`,
@@ -88,18 +86,9 @@ export function ProductCard({ product }: ProductCardProps) {
               </h3>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                 <Badge variant="priority" priority={product.priority} />
-                {isOverdue && (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
-                    style={{ backgroundColor: 'var(--priority-critical-bg)', color: 'var(--priority-critical-text)' }}
-                  >
-                    <AlertCircle size={10} />
-                    Overdue
-                  </span>
-                )}
                 {product.category && (
                   <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
                     style={{ backgroundColor: 'var(--surface-3)', color: 'var(--text-muted)' }}
                   >
                     <Tag size={10} />
@@ -109,7 +98,7 @@ export function ProductCard({ product }: ProductCardProps) {
               </div>
             </div>
             <div className="text-right flex-shrink-0">
-              <p className="text-lg font-bold" style={{ color: 'var(--text)' }}>
+              <p className="text-lg font-bold tabular-nums break-words" style={{ color: 'var(--text)' }}>
                 {formatCurrency(product.pricePaise)}
               </p>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>estimated</p>
@@ -134,49 +123,20 @@ export function ProductCard({ product }: ProductCardProps) {
             </div>
           </div>
 
-          {/* Details & Links (Always visible) */}
-          {(product.targetDate || product.notes || product.links.length > 0) && (
-            <div className="flex flex-col gap-2 pt-2 border-t" style={{ borderColor: 'var(--border)' }}>
-              {product.targetDate && (
-                <div
-                  className="flex items-center gap-1.5 text-xs font-medium"
-                  style={{ color: isOverdue ? 'var(--priority-critical-text)' : 'var(--text-muted)' }}
-                >
-                  <Calendar size={12} />
-                  <span>Target: {formatDateSafe(product.targetDate, 'MMM d, yyyy')}</span>
-                  {isOverdue && <span className="font-semibold">(Past due)</span>}
-                </div>
-              )}
-
-              {product.notes && (
-                <div className="flex items-start gap-1.5 text-xs" style={{ color: 'var(--text-muted)' }}>
-                  <StickyNote size={12} className="mt-0.5 flex-shrink-0" />
-                  <span className="line-clamp-2">{product.notes}</span>
-                </div>
-              )}
-
-              {product.links.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-0.5">
-                  {product.links.map((link) => (
-                    <a
-                      key={link.id}
-                      href={sanitizeUrl(link.url)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors hover:opacity-80"
-                      style={{ backgroundColor: 'var(--surface-3)', color: 'var(--text-muted)', border: '1px solid var(--border)' }}
-                    >
-                      <ExternalLink size={10} />
-                      {link.label}
-                    </a>
-                  ))}
-                </div>
-              )}
+          {/* Target Date */}
+          {product.targetDate && (
+            <div
+              className="flex items-center gap-1.5 text-xs font-medium pt-1"
+              style={{ color: isOverdue ? 'var(--priority-critical-text)' : 'var(--text-muted)' }}
+            >
+              <Calendar size={12} />
+              <span>Target: {formatDateSafe(product.targetDate, 'MMM d, yyyy')}</span>
+              {isOverdue && <span className="font-semibold">· Overdue</span>}
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-1.5 pt-2 border-t mt-auto" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex flex-wrap gap-1.5 pt-2 border-t mt-auto" style={{ borderColor: 'var(--border)' }} onClick={(e) => e.stopPropagation()}>
             <button
               onClick={() => openAddMoney(product)}
               className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-white bg-sky-500 hover:bg-sky-600 transition-colors"
@@ -224,7 +184,8 @@ export function ProductCard({ product }: ProductCardProps) {
       {/* MOBILE APP PRODUCT CARD (Bespoke native mobile design, sm:hidden)        */}
       {/* ========================================================================= */}
       <div
-        className="sm:hidden rounded-2xl flex flex-col overflow-hidden shadow-sm relative transition-all"
+        onClick={() => openProductDetail(product)}
+        className="sm:hidden rounded-2xl flex flex-col overflow-hidden shadow-sm relative transition-all select-none cursor-pointer"
         style={{
           backgroundColor: 'var(--surface)',
           border: `1.5px solid ${statusBorder[fundingStatus]}`,
@@ -269,15 +230,6 @@ export function ProductCard({ product }: ProductCardProps) {
               </h3>
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
                 <Badge variant="priority" priority={product.priority} />
-                {isOverdue && (
-                  <span
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold"
-                    style={{ backgroundColor: 'var(--priority-critical-bg)', color: 'var(--priority-critical-text)' }}
-                  >
-                    <AlertCircle size={10} />
-                    Overdue
-                  </span>
-                )}
                 {product.category && (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium"
@@ -292,96 +244,35 @@ export function ProductCard({ product }: ProductCardProps) {
 
             <div className="flex items-center gap-1 flex-shrink-0">
               {!product.imageUrl && (
-                <div className="text-right mr-1">
-                  <p className="text-lg font-extrabold tracking-tight" style={{ color: 'var(--text)' }}>
+                <div className="text-right">
+                  <p className="text-lg font-extrabold tracking-tight tabular-nums break-words" style={{ color: 'var(--text)' }}>
                     {formatCurrency(product.pricePaise)}
                   </p>
                   <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Target</p>
                 </div>
               )}
-              <button
-                onClick={() => setShowMobileMenu(!showMobileMenu)}
-                className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:bg-[var(--surface-2)]"
-                style={{ color: 'var(--text-muted)' }}
-                aria-label="More options"
-              >
-                <MoreVertical size={18} />
-              </button>
             </div>
           </div>
-
-          {/* 3-dot dropdown popup menu for mobile */}
-          {showMobileMenu && (
-            <>
-              <div
-                className="fixed inset-0 z-30 bg-black/30 backdrop-blur-[1px]"
-                onClick={() => setShowMobileMenu(false)}
-              />
-              <div
-                className="absolute right-3 top-14 z-40 w-52 rounded-2xl shadow-2xl p-1.5 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-150"
-                style={{ backgroundColor: 'var(--surface)', border: '1px solid var(--border)' }}
-              >
-                <button
-                  onClick={() => { setShowMobileMenu(false); openProductForm(product); }}
-                  className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-[var(--surface-2)] active:scale-[0.98] transition-all text-left"
-                  style={{ color: 'var(--text)' }}
-                >
-                  <Edit2 size={15} style={{ color: 'var(--text-muted)' }} />
-                  <span>Edit Product</span>
-                </button>
-                <button
-                  onClick={() => { setShowMobileMenu(false); openMoveMoney(product); }}
-                  className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-[var(--surface-2)] active:scale-[0.98] transition-all text-left"
-                  style={{ color: 'var(--text)' }}
-                >
-                  <ArrowRightLeft size={15} style={{ color: 'var(--text-muted)' }} />
-                  <span>Move Allocated Money</span>
-                </button>
-                {product.links.length > 0 && product.links.map((link) => (
-                  <a
-                    key={link.id}
-                    href={sanitizeUrl(link.url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setShowMobileMenu(false)}
-                    className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold hover:bg-[var(--surface-2)] active:scale-[0.98] transition-all text-left truncate"
-                    style={{ color: 'var(--text)' }}
-                  >
-                    <ExternalLink size={15} style={{ color: 'var(--text-muted)' }} />
-                    <span className="truncate">{link.label}</span>
-                  </a>
-                ))}
-                <div className="my-1 border-t" style={{ borderColor: 'var(--border)' }} />
-                <button
-                  onClick={() => { setShowMobileMenu(false); deleteProduct(product.id); }}
-                  className="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-500/10 active:scale-[0.98] transition-all text-left"
-                >
-                  <Trash2 size={15} />
-                  <span>Delete Product</span>
-                </button>
-              </div>
-            </>
-          )}
 
           {/* 2-Column Metrics Box */}
           <div
             className="grid grid-cols-2 gap-2 p-2.5 rounded-xl"
             style={{ backgroundColor: 'var(--surface-2)', border: '1px solid var(--border)' }}
           >
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-medium tracking-wide uppercase" style={{ color: 'var(--text-muted)' }}>
                 Allocated
               </p>
-              <p className="text-base font-extrabold tracking-tight mt-0.5" style={{ color: 'var(--accent-allocated)' }}>
+              <p className="text-base font-extrabold tracking-tight mt-0.5 tabular-nums break-words" style={{ color: 'var(--accent-allocated)' }}>
                 {formatCurrency(product.allocatedPaise)}
               </p>
             </div>
-            <div>
+            <div className="min-w-0">
               <p className="text-[10px] font-medium tracking-wide uppercase" style={{ color: 'var(--text-muted)' }}>
                 {remainingPaise > 0 ? 'Remaining' : 'Status'}
               </p>
               <p
-                className="text-base font-extrabold tracking-tight mt-0.5"
+                className="text-base font-extrabold tracking-tight mt-0.5 tabular-nums break-words"
                 style={{ color: remainingPaise > 0 ? 'var(--text)' : 'var(--accent-free)' }}
               >
                 {remainingPaise > 0 ? formatCurrency(remainingPaise) : 'Ready to buy!'}
@@ -403,59 +294,17 @@ export function ProductCard({ product }: ProductCardProps) {
             <ProgressBar allocatedPaise={product.allocatedPaise} pricePaise={product.pricePaise} height="md" />
           </div>
 
-          {/* Target Date / Notes */}
-          {(product.targetDate || product.notes) && (
-            <div className="flex flex-col gap-1.5 pt-1 text-xs" style={{ color: 'var(--text-muted)' }}>
-              {product.targetDate && (
-                <div className="flex items-center gap-1.5">
-                  <Calendar size={12} className="flex-shrink-0" />
-                  <span>Target: {formatDateSafe(product.targetDate, 'MMM d, yyyy')}</span>
-                  {isOverdue && <span className="font-bold text-rose-500">(Past due)</span>}
-                </div>
-              )}
-              {product.notes && (
-                <div className="flex items-start gap-1.5">
-                  <StickyNote size={12} className="mt-0.5 flex-shrink-0" />
-                  <span className="line-clamp-2">{product.notes}</span>
-                </div>
-              )}
+          {/* Target Date */}
+          {product.targetDate && (
+            <div
+              className="flex items-center gap-1.5 text-xs font-medium pt-0.5"
+              style={{ color: isOverdue ? 'var(--priority-critical-text)' : 'var(--text-muted)' }}
+            >
+              <Calendar size={12} className="flex-shrink-0" />
+              <span>Target: {formatDateSafe(product.targetDate, 'MMM d, yyyy')}</span>
+              {isOverdue && <span className="font-bold">· Overdue</span>}
             </div>
           )}
-
-          {/* Mobile Action Buttons (>= 44px touch height) */}
-          <div className="pt-2 border-t mt-auto flex items-center gap-2" style={{ borderColor: 'var(--border)' }}>
-            {(fundingStatus === 'fully_funded' || fundingStatus === 'overfunded') ? (
-              <button
-                onClick={() => openPurchaseModal(product)}
-                className="flex-1 h-11 min-h-[44px] rounded-xl text-sm font-bold text-white bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
-              >
-                <ShoppingCart size={16} />
-                <span>Mark Purchased</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => openAddMoney(product)}
-                className="flex-1 h-11 min-h-[44px] rounded-xl text-sm font-bold text-white bg-sky-500 hover:bg-sky-600 active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm"
-              >
-                <PlusCircle size={16} />
-                <span>Add Money</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => openMoveMoney(product)}
-              className="h-11 min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border active:scale-[0.98] transition-all"
-              style={{
-                backgroundColor: 'var(--surface-2)',
-                borderColor: 'var(--border)',
-                color: 'var(--text)'
-              }}
-              title="Move Money"
-            >
-              <ArrowRightLeft size={14} />
-              <span>Move</span>
-            </button>
-          </div>
         </div>
       </div>
     </>

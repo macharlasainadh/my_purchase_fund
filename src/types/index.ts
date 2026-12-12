@@ -136,7 +136,7 @@ export interface PurchaseState {
   transactions: Transaction[];
   /** UI settings */
   darkMode: boolean;
-  activeTab: 'products' | 'goals' | 'history' | 'purchased';
+  activeTab: 'overview' | 'products' | 'goals' | 'history' | 'purchased' | 'settings';
 }
 
 // ─── Derived / Helper Types ───────────────────────────────────────────────────

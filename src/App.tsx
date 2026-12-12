@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
-import { ArrowLeftRight, CalendarDays, CreditCard, FileClock, Layers3, Moon, Package, PanelLeftClose, PanelLeftOpen, Settings2, ShoppingBag, Sun, Tag, Target, WalletCards } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, CreditCard, FileClock, Layers3, Moon, Package, PanelLeftClose, PanelLeftOpen, Settings, Settings2, Sun, Target, WalletCards } from 'lucide-react';
 import { LandingPage } from './components/Landing/LandingPage';
 import { PaymentTracker } from './platform/PaymentTracker';
 import { usePurchaseStore } from './store/usePurchaseStore';
@@ -9,12 +9,20 @@ type Route = { view: 'landing' } | { view: 'app'; module: PlatformModule; page: 
 
 const paymentNavigation = [
   ['overview','Overview',WalletCards], ['plans','My Plans',Layers3], ['timeline','Timeline',CalendarDays],
-  ['history','History',FileClock], ['categories','Categories',Tag], ['settings','Settings',Settings2],
+  ['history','History',FileClock], ['settings','Settings',Settings2],
 ] as const;
 const purchaseNavigation = [
-  ['products','Products',Package], ['goals','Goals',Target], ['history','History',FileClock], ['purchased','Purchased',ShoppingBag],
+  ['overview','Overview',WalletCards], ['products','Products',Package], ['goals','Goals',Target], ['history','History',FileClock], ['settings','Settings',Settings2],
 ] as const;
-const paymentPages: Set<string> = new Set(paymentNavigation.map(([page])=>page));
+const paymentPages: Set<string> = new Set([...paymentNavigation.map(([page])=>page),'categories']);
+
+function isStandaloneOrMobile(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return standalone || window.innerWidth < 1024;
+}
 
 function readRoute(): Route {
   const hash = window.location.hash.toLowerCase();
@@ -27,7 +35,7 @@ function readRoute(): Route {
     return { view: 'app', module: 'payment-tracker', page: paymentPages.has(page) || page.startsWith('detail-') ? page : 'overview' };
   }
   if (hash.startsWith('#app/')) return { view: 'app', module: 'purchase-fund', page: 'overview' };
-  if (!hash && window.location.search.includes('app=true')) return { view: 'app', module: getLastModule(), page: 'overview' };
+  if (!hash && isStandaloneOrMobile()) return { view: 'app', module: getLastModule(), page: 'overview' };
   return { view: 'landing' };
 }
 
@@ -103,6 +111,7 @@ export default function App() {
     <header className="platform-mobile-header">
       <div className={`platform-mobile-active ${activeModule}`}><ActiveIcon size={19}/><span>{moduleName}</span></div>
       <button className={`platform-mobile-switch ${switchModule}`} type="button" onClick={()=>selectModule(switchModule)} aria-label={`Switch to ${switchModule==='purchase-fund'?'Purchase Fund':'Payment Tracker'}`} title={`Switch to ${switchModule==='purchase-fund'?'Purchase Fund':'Payment Tracker'}`}><ArrowLeftRight size={16}/><span>{switchModule==='purchase-fund'?'Purchase Fund':'Payment Tracker'}</span></button>
+      <button className={`mobile-theme-toggle mobile-settings-toggle ${currentPage==='settings'?'active':''}`} type="button" onClick={()=>activeModule==='purchase-fund'?setPurchaseTab('settings'):openPaymentPage('settings')} aria-label={`${moduleName} settings`} title="Settings"><Settings size={17}/></button>
       <button className="theme-toggle mobile-theme-toggle" type="button" onClick={toggleTheme} aria-label={`Switch to ${darkMode?'light':'dark'} mode`} title={`Switch to ${darkMode?'light':'dark'} mode`} aria-pressed={darkMode}>{darkMode?<Sun size={18}/>:<Moon size={18}/>}</button>
     </header>
     <aside className="platform-sidebar" data-collapsed={sidebarCollapsed}>

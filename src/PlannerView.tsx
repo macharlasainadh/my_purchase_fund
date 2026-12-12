@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Target, History, ShoppingBag } from 'lucide-react';
+import { Package, Target, History, WalletCards, Plus } from 'lucide-react';
 import { usePurchaseStore } from './store/usePurchaseStore';
 import { DashboardHeader } from './components/Dashboard/DashboardHeader';
+import { OverviewSection } from './components/Dashboard/OverviewSection';
+import { PurchaseSettingsSection } from './components/Dashboard/PurchaseSettingsSection';
 import { ProductGrid } from './components/Products/ProductGrid';
 import { GoalsSection } from './components/Goals/GoalsSection';
 import { TransactionHistory } from './components/History/TransactionHistory';
-import { PurchasedSection } from './components/Purchased/PurchasedSection';
 import { AddMoneyModal } from './components/Modals/AddMoneyModal';
 import { ProductFormModal } from './components/Products/ProductFormModal';
+import { ProductDetailModal } from './components/Products/ProductDetailModal';
 import { MoveMoneyModal } from './components/Modals/MoveMoneyModal';
 import { RedistributeModal } from './components/Modals/RedistributeModal';
 import { EqualDistributeModal } from './components/Modals/EqualDistributeModal';
@@ -21,32 +23,46 @@ import { useModalStore } from './store/useModalStore';
 
 export default function PlannerView({ darkMode }: { darkMode: boolean }) {
   const { activeTab, setActiveTab } = usePurchaseStore();
-  const { confirmOpen, confirmTitle, confirmMessage, confirmOnConfirm, closeConfirm } = useModalStore();
+  const { confirmOpen, confirmTitle, confirmMessage, confirmOnConfirm, closeConfirm, openProductForm, openGoalForm } = useModalStore();
 
   const mobileTabs = [
+    { id: 'overview' as const, label: 'Overview', icon: WalletCards },
     { id: 'products' as const, label: 'Products', icon: Package },
     { id: 'goals' as const, label: 'Goals', icon: Target },
     { id: 'history' as const, label: 'History', icon: History },
-    { id: 'purchased' as const, label: 'Purchased', icon: ShoppingBag },
   ];
 
   return (
     <div className={`min-h-screen ${darkMode ? 'dark' : ''}`} style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       <DashboardHeader />
       <StorageWarning />
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-28 md:pb-12">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-28 lg:pb-12">
         <div key={activeTab} className="animate-fade-in">
-          {activeTab === 'products' && <ProductGrid />}
+          {activeTab === 'overview' && <OverviewSection />}
+          {(activeTab === 'products' || activeTab === 'purchased') && <ProductGrid />}
           {activeTab === 'goals' && <GoalsSection />}
           {activeTab === 'history' && <TransactionHistory />}
-          {activeTab === 'purchased' && <PurchasedSection />}
+          {activeTab === 'settings' && <PurchaseSettingsSection />}
         </div>
       </main>
 
+      {(activeTab === 'products' || activeTab === 'goals') && (
+        <button
+          type="button"
+          onClick={() => (activeTab === 'goals' ? openGoalForm() : openProductForm())}
+          aria-label={activeTab === 'goals' ? 'New goal' : 'Add product'}
+          title={activeTab === 'goals' ? 'New goal' : 'Add product'}
+          className="lg:hidden fixed right-4 z-40 w-14 h-14 rounded-full bg-indigo-500 hover:bg-indigo-600 text-white shadow-lg flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+          style={{ bottom: 'calc(78px + env(safe-area-inset-bottom))' }}
+        >
+          <Plus size={24} strokeWidth={2.4} />
+        </button>
+      )}
+
       <nav
         aria-label="Planner sections"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-3 py-1.5 flex items-center justify-around border-t shadow-lg"
-        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', backdropFilter: 'blur(16px)' }}
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pt-1.5 flex items-center justify-around border-t shadow-lg"
+        style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--border)', backdropFilter: 'blur(16px)', paddingBottom: 'calc(6px + env(safe-area-inset-bottom))' }}
       >
         {mobileTabs.map(({ id, label, icon: Icon }) => {
           const active = activeTab === id;
@@ -67,6 +83,7 @@ export default function PlannerView({ darkMode }: { darkMode: boolean }) {
 
       <AddMoneyModal />
       <ProductFormModal />
+      <ProductDetailModal />
       <MoveMoneyModal />
       <RedistributeModal />
       <EqualDistributeModal />
